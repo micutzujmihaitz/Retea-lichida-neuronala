@@ -40,7 +40,7 @@ class LiquidCell(nn.Module):
     def forward(self, x, h, dt=0.1):
         # Concatenate input x and hidden state h
         combined = torch.cat([x, h], dim=-1)
-        # Compute dynamic reactivity f(x, h) using tanh + sigmoid-like scaling
+        # Compute dynamic reactivity f(x, h) using sigmoid activation
         f_xh = torch.sigmoid(self.ff(combined))
 
         # Ensure tau stays strictly positive
