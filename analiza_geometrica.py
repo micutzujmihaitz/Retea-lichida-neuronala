@@ -219,6 +219,46 @@ scrie(f"  ||e||^2 = (1-k)^2·||y||^2 + ||r||^2 = {err_amplitudine:.4f} + {err_di
       f"{err_amplitudine + err_directie:.4f}   (direct: {d_E**2:.4f})")
 scrie(f"  {100 * err_amplitudine / d_E**2:.1f}% din eroarea pătratică vine din amplitudine (k ≠ 1), "
       f"{100 * err_directie / d_E**2:.1f}% din direcție")
+scrie("\n=== Partea 4: comparație cu modele de referință (baseline) ===")
+y_const = torch.full_like(y, demo.Y_train.double().mean().item())
+y_persist = demo.X_test[:, -1, 0].double()
+
+modele_ref = [
+    ("Predictor constant (media train)", y_const),
+    ("Baseline persistență (ŷ_t+1 = x_t)", y_persist),
+    (f"LNN — 16 neuroni (epoca {demo.epochs})", y_hat),
+    ("Limită ideală (unda fără zgomot)", y_ideal),
+]
+
+scrie(
+    f"{'Model / Referință':<36} {'MSE':>9} {'RMSE':>8} {'MAE':>8}"
+    f" {'d_E':>7} {'d_M':>8} {'θ (grade)':>10}"
+)
+mse_ref: dict[str, float] = {}
+for nume, pred in modele_ref:
+    err = y - pred
+    de = norma_l2(err)
+    dm = norma_l1(err)
+    mse = de**2 / n
+    rmse = de / math.sqrt(n)
+    mae = dm / n
+    th = in_grade(cos_unghi(y, pred))
+    mse_ref[nume] = mse
+    scrie(
+        f"{nume:<36} {mse:>9.5f} {rmse:>8.4f} {mae:>8.4f}"
+        f" {de:>7.3f} {dm:>8.3f} {th:>9.2f}°"
+    )
+
+reducere_mse = 100.0 * (
+    1.0
+    - mse_ref[f"LNN — 16 neuroni (epoca {demo.epochs})"]
+    / mse_ref["Baseline persistență (ŷ_t+1 = x_t)"]
+)
+scrie(f"Reducere MSE față de baseline-ul de persistență: {reducere_mse:.1f}%")
+scrie(
+    f"Generalizare (epoca {demo.epochs}):"
+    f" Training Loss = {demo.loss.item():.5f} vs. Test MSE = {demo.test_loss.item():.5f}"
+)
 
 
 with open(OUT / "metrici_pe_epoci.csv", "w", newline="", encoding="utf-8") as f:
@@ -279,7 +319,7 @@ ax2.set_ylabel("distanța dintre y și ŷ")
 ax2.set_ylim(bottom=0)
 ax2.set_title("Cele două distanțe scad împreună")
 fig.tight_layout()
-fig.savefig(OUT / "fig2_unghi_si_distante_pe_epoci.png")
+fig.savefig(OUT / "fig3_unghi_si_distante_pe_epoci.png")
 plt.close(fig)
 
 
@@ -315,7 +355,7 @@ fig.legend(handles=[
     plt.Line2D([], [], color=TEXT2, lw=1.5, ls="--", label="e = y − ŷ (eroarea)"),
     plt.Line2D([], [], color=TEXT2, lw=1, label="unghiul θ"),
 ], loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.02))
-fig.savefig(OUT / "fig3_triunghiul_y_yhat_e.png")
+fig.savefig(OUT / "fig4_triunghiul_y_yhat_e.png")
 plt.close(fig)
 
 
@@ -336,7 +376,7 @@ ax.set_ylabel("cota din eroarea totală (%)")
 ax.set_xlim(1, n)
 ax.set_ylim(0, 101)
 ax.set_title("L² pune mai multă greutate pe greșelile mari decât L¹")
-fig.savefig(OUT / "fig4_l1_vs_l2_cote.png")
+fig.savefig(OUT / "fig2_l1_vs_l2_cote.png")
 plt.close(fig)
 
 (OUT / "rezumat.txt").write_text("\n".join(linii) + "\n", encoding="utf-8")
