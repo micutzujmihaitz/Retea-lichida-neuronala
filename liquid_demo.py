@@ -1,6 +1,3 @@
-# Demo-ul din ghidul „Building Your First Liquid Neural Network”, copiat NESCHIMBAT
-# (pașii 1–6 din PDF). Nu modificați acest fișier: analiza geometrică din
-# analiza_geometrica.py îl importă și se bazează pe faptul că rămâne identic cu ghidul.
 import torch
 import torch.nn as nn
 import math
